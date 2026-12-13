@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lacak Pesanan</title>
+<!-- Panggil Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f5f5f5; margin: 0; padding: 0; padding-bottom: 30px; }
+    
+    .navbar { background: #ee4d2d; color: white; padding: 15px 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 100; }
+    .navbar a { color: white; text-decoration: none; font-size: 20px; font-weight: bold; }
+    .navbar h1 { margin: 0; font-size: 18px; }
+
+    .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+    
+    .status-box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .status-title { font-size: 20px; font-weight: bold; color: #ee4d2d; margin-bottom: 5px; }
+    .status-desc { font-size: 14px; color: #666; }
+    
+    /* TIMELINE */
+    .timeline { background: white; padding: 20px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .step { display: flex; gap: 15px; margin-bottom: 20px; position: relative; }
+    .step:last-child { margin-bottom: 0; }
+    .step::before { content: ''; position: absolute; left: 10px; top: 25px; bottom: -20px; width: 2px; background: #eee; }
+    .step:last-child::before { display: none; }
+    .step-icon { width: 20px; height: 20px; border-radius: 50%; background: #ddd; border: 3px solid white; outline: 2px solid #ddd; z-index: 2; transition: 0.3s;}
+    .step.active .step-icon { background: #ee4d2d; outline-color: #ee4d2d; }
+    .step-text h4 { margin: 0 0 5px; font-size: 14px; color: #333; }
+    .step-text p { margin: 0; font-size: 12px; color: #888; }
+    .step.active .step-text h4 { color: #ee4d2d; font-weight: bold; }
+
+    /* PETA */
+    #map { height: 300px; width: 100%; border-radius: 8px; margin-bottom: 15px; z-index: 1; background: #e5e5e5;}
+    
+    .box { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .produk { display: flex; gap: 10px; align-items: center; margin-bottom: 10px;}
+    .produk img { width: 60px; height: 60px; border-radius: 5px; object-fit: cover;}
+    
+    .btn-simulasi { width: 100%; padding: 15px; background: #17a2b8; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .btn-simulasi:hover { background: #138496; }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+    <a href="pesanan.html?status=Dikemas">←</a>
+    <h1>Lacak Pesanan</h1>
+</div>
+
+<div class="container" id="konten">
+    <p style="text-align:center; color:#888;">Memuat detail...</p>
+</div>
+
+<!-- Panggil Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let trxData = null;
+let map = null; 
+let timerInterval = null;
+
+auth.onAuthStateChanged(async (user) => {
+    if (!user) { window.location.href = "login.html"; return; }
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const trxId = urlParams.get('id');
+    if(!trxId) { window.location.href = "profil.html"; return; }
+
+    // Ambil data awal
+    const snap = await db.collection("transaksi").doc(trxId).get();
+    if(snap.exists) {
+        trxData = { id: snap.id, ...snap.data() };
+        renderDetail();
+        
+        // Jalankan timer jika masih Dikemas
+        if(trxData.status === "Dikemas") {
+            cekDanJalankanTimer();
+        }
+    }
+});
+
+function renderDetail() {
+    const container = document.getElementById('konten');
+    const isDikemas = trxData.status === "Dikemas";
+    const isDikirim = trxData.status === "Dikirim";
+    const isSelesai = trxData.status === "Selesai";
+
+    let tombolAksi = "";
+    if(isDikemas) tombolAksi = `<button class="btn-simulasi" onclick="ubahStatusManual('Dikirim')">🚚 Simulasi: Kirim Sekarang</button>`;
+    if(isDikirim) tombolAksi = `<button class="btn-simulasi" onclick="ubahStatusManual('Selesai')">✅ Simulasi: Barang Diterima</button>`;
+
+    let petaHtml = "";
+    if(isDikirim || isSelesai) {
+        petaHtml = `<div id="map"></div>`;
+    }
+
+    container.innerHTML = `
+        <div class="status-box">
+            <div class="status-title">${trxData.status}</div>
+            <div class="status-desc" id="statusDesc">${isDikemas ? 'Penjual sedang mengemas pesananmu. (Otomatis dikirim dalam 2 menit)' : isDikirim ? 'Paket sedang dalam perjalanan.' : 'Pesanan telah selesai.'}</div>
+            ${isDikemas ? '<div id="timerCountdown" style="color:#ee4d2d; font-weight:bold; margin-top:10px; font-size:16px;">⏳ Menghitung waktu...</div>' : ''}
+        </div>
+
+        <div class="timeline">
+            <div class="step active">
+                <div class="step-icon"></div>
+                <div class="step-text"><h4>Pesanan Dibuat</h4><p>Pembayaran diverifikasi.</p></div>
+            </div>
+            <div class="step ${isDikemas || isDikirim || isSelesai ? 'active' : ''}">
+                <div class="step-icon"></div>
+                <div class="step-text"><h4>Sedang Dikemas</h4><p>Penjual menyiapkan barang.</p></div>
+            </div>
+            <div class="step ${isDikirim || isSelesai ? 'active' : ''}">
+                <div class="step-icon"></div>
+                <div class="step-text"><h4>Dikirim</h4><p>Paket diserahkan ke kurir.</p></div>
+            </div>
+            <div class="step ${isSelesai ? 'active' : ''}">
+                <div class="step-icon"></div>
+                <div class="step-text"><h4>Selesai</h4><p>Paket diterima.</p></div>
+            </div>
+        </div>
+
+        ${petaHtml}
+
+        <div class="box">
+            <div class="produk">
+                <img src="${trxData.gambar || 'https://via.placeholder.com/60'}">
+                <div>
+                    <h4>${trxData.namaBarang}</h4>
+                    <p style="margin:0; font-size:12px; color:#666;">Ukuran: ${trxData.ukuran} | ${trxData.jumlah} Barang</p>
+                </div>
+            </div>
+            <hr style="border:0; border-top:1px solid #eee; margin:10px 0;">
+            <div style="display:flex; justify-content:space-between; font-weight:bold;">
+                <span>Total</span>
+                <span style="color:#ee4d2d;">Rp ${(trxData.total||0).toLocaleString('id-ID')}</span>
+            </div>
+        </div>
+
+        ${tombolAksi}
+    `;
+
+    if(isDikirim || isSelesai) {
+        // Beri jeda sedikit agar div map siap dirender
+        setTimeout(inisialisasiPeta, 100);
+    }
+}
+
+// ===== LOGIKA TIMER (LEBIH CEPAT & TIDAK LEMOT) =====
+function cekDanJalankanTimer() {
+    // Konversi tanggal Firestore ke Date JS
+    const waktuDikemas = trxData.waktuDikemas ? trxData.waktuDikemas.toDate() : new Date();
+    const targetWaktu = new Date(waktuDikemas.getTime() + 120 * 1000); // Tambah 2 menit (120 detik)
+
+    // Update teks timer setiap 1 detik sekali
+    timerInterval = setInterval(() => {
+        const sekarang = new Date();
+        const sisaDetik = Math.floor((targetWaktu - sekarang) / 1000);
+
+        if(sisaDetik <= 0) {
+            clearInterval(timerInterval);
+            // Waktu habis, ubah ke Dikirim
+            ubahStatusSistem("Dikirim");
+        } else {
+            const menit = Math.floor(sisaDetik / 60);
+            const detik = sisaDetik % 60;
+            const el = document.getElementById('timerCountdown');
+            if(el) el.innerText = `⏳ Otomatis dikirim dalam: ${menit}m ${detik}s`;
+        }
+    }, 1000); // 1000ms = 1 detik
+}
+
+async function ubahStatusSistem(statusBaru) {
+    clearInterval(timerInterval);
+    await updateStatusPesanan(trxData.id, statusBaru);
+    alert("Waktu pengemasan habis! Paket otomatis dikirim.");
+    window.location.reload();
+}
+
+window.ubahStatusManual = async (statusBaru) => {
+    if(!confirm(`Ubah status menjadi "${statusBaru}"?`)) return;
+    clearInterval(timerInterval);
+    await updateStatusPesanan(trxData.id, statusBaru);
+    window.location.reload();
+};
+
+// ===== LOGIKA PETA (DIGANTI KE CARTODB AGAR CEPAT) =====
+function inisialisasiPeta() {
+    const latToko = -6.200000; const lngToko = 106.816666;
+    const latRumah = -6.210000; const lngRumah = 106.826666;
+
+    if(map) { map.remove(); } // Hapus peta lama jika ada
+    map = L.map('map').setView([latToko, lngToko], 13);
+
+    // MENGGUNAKAN CARTODB (Lebih Cepat & Tidak Diblokir)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CartoDB',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+
+    L.marker([latToko, lngToko]).addTo(map).bindPopup('🏪 Toko Online (Asal)').openPopup();
+    L.marker([latRumah, lngRumah]).addTo(map).bindPopup('🏠 Alamat Tujuan');
+    L.polyline([[latToko, lngToko], [latRumah, lngRumah]], {color: '#ee4d2d', weight: 4, dashArray: '5, 10'}).addTo(map);
+
+    if(trxData.status === "Dikirim") {
+        const latKurir = (latToko + latRumah) / 2;
+        const lngKurir = (lngToko + lngRumah) / 2;
+        L.marker([latKurir, lngKurir], {icon: L.divIcon({html: '<div style="font-size:24px;">🚚</div>', className: 'emoji-icon', iconSize: [24,24]})}).addTo(map)
+            .bindPopup('🚚 Kurir sedang menuju lokasimu').openPopup();
+    }
+}
+</script>
+</body>
+</html>

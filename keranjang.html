@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keranjang Belanja</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 0; }
+    .navbar { background: #ee4d2d; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+    .navbar h1 { margin: 0; font-size: 20px; }
+    .nav-links a { color: white; text-decoration: none; margin-left: 15px; font-weight: 500; }
+    
+    .container { max-width: 800px; margin: 20px auto; padding: 0 20px; }
+    .card { background: white; border-radius: 8px; padding: 15px; margin-bottom: 15px; display: flex; gap: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); align-items: center; }
+    .card img { width: 80px; height: 80px; object-fit: cover; border-radius: 5px; }
+    .card .info { flex: 1; }
+    .card h3 { margin: 0 0 5px; font-size: 16px; }
+    .card .harga { color: #ee4d2d; font-weight: bold; }
+    .card .ukuran { font-size: 12px; color: #666; background: #eee; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-top: 5px;}
+    .btn-hapus { background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+    
+    .total-box { background: white; padding: 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; bottom: 20px; }
+    .total-box h3 { margin: 0; color: #333; }
+    .total-box .nominal { color: #ee4d2d; font-size: 22px; font-weight: bold; }
+    .btn-checkout { background: #ee4d2d; color: white; border: none; padding: 12px 30px; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .btn-checkout:hover { background: #d84324; }
+</style>
+</head>
+<body>
+
+<div class="navbar">
+    <h1>🛒 Keranjang Belanja</h1>
+    <div class="nav-links">
+        <a href="toko.html">Lanjut Belanja</a>
+    </div>
+</div>
+
+<div class="container" id="listKeranjang">
+    <p style="text-align:center;">Memuat keranjang...</p>
+</div>
+
+<div class="container" id="boxTotal" style="display:none;">
+    <div class="total-box">
+        <div>
+            <h3>Total Pembayaran</h3>
+            <div class="nominal" id="totalHarga">Rp 0</div>
+        </div>
+        <button class="btn-checkout" onclick="lanjutCheckout()">Lanjut ke Pembayaran</button>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let userUid = "";
+let cartData = [];
+
+auth.onAuthStateChanged(async (user) => {
+    if (!user) { window.location.href = "login.html"; return; }
+    userUid = user.uid;
+    loadKeranjang();
+});
+
+async function loadKeranjang() {
+    const container = document.getElementById('listKeranjang');
+    try {
+        cartData = await getCart(userUid);
+        container.innerHTML = "";
+        
+        if (cartData.length === 0) {
+            container.innerHTML = "<p style='text-align:center; padding:50px; color:#888;'>Keranjang kamu masih kosong. Yuk belanja!</p>";
+            document.getElementById('boxTotal').style.display = "none";
+            return;
+        }
+
+        let total = 0;
+        cartData.forEach(item => {
+            total += (item.harga * item.jumlah);
+            container.innerHTML += `
+                <div class="card">
+                    <img src="${item.gambar || 'https://via.placeholder.com/80'}" alt="${item.namaBarang}">
+                    <div class="info">
+                        <h3>${item.namaBarang}</h3>
+                        <div class="harga">Rp ${item.harga.toLocaleString('id-ID')} x ${item.jumlah}</div>
+                        <div class="ukuran">Ukuran: ${item.ukuran}</div>
+                    </div>
+                    <button class="btn-hapus" onclick="hapusItem('${item.id}')">Hapus</button>
+                </div>
+            `;
+        });
+
+        document.getElementById('totalHarga').innerText = "Rp " + total.toLocaleString('id-ID');
+        document.getElementById('boxTotal').style.display = "block";
+    } catch(e) { container.innerHTML = `<p style="color:red;">Error: ${e.message}</p>`; }
+}
+
+window.hapusItem = async (id) => {
+    if(!confirm("Hapus barang ini dari keranjang?")) return;
+    await deleteCart(id);
+    loadKeranjang();
+};
+
+window.lanjutCheckout = () => {
+    // Kirim semua data keranjang ke halaman checkout via localStorage
+    localStorage.setItem("checkoutItem", JSON.stringify({ dariKeranjang: true, items: cartData }));
+    window.location.href = "checkout.html";
+};
+</script>
+</body>
+</html>

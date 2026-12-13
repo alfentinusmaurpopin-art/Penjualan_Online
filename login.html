@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Toko Online</title>
+<style>
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg,#667eea,#764ba2); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .box { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 340px; text-align: center; }
+    h2 { color: #333; margin-bottom: 25px; }
+    input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+    button:hover { background: #5568d3; }
+    .link { margin-top: 20px; font-size: 14px; color: #666; }
+    .link a { color: #667eea; font-weight: bold; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="box">
+    <h2>Login</h2>
+    <input type="email" id="email" placeholder="Email" value="admin@toko.com">
+    <input type="password" id="password" placeholder="Password" value="admin123">
+    <button id="btnLogin">Masuk</button>
+    <div class="link">Belum punya akun? <a href="register.html">Daftar di sini</a></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+document.getElementById('btnLogin').addEventListener('click', async () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!email || !password) return alert("Isi email dan password!");
+    
+    try {
+        // 1. Login ke Firebase
+        const cred = await loginAccount(email, password);
+        
+        // 2. Ambil data profil
+        const profil = await getUserProfile(cred.user.uid);
+        
+        alert("Login berhasil! Selamat datang, " + (profil?.nama || "User"));
+        
+        // 3. Arahkan ke halaman yang sesuai
+        if (profil && profil.role === "admin") {
+            window.location.href = "dashboard.html";
+        } else {
+            window.location.href = "toko.html";
+        }
+    } catch (e) { 
+        alert("Gagal login: " + e.message + "\n\nJika error 'too-many-requests', tunggu 15 menit atau ganti jaringan internet."); 
+    }
+});
+</script>
+</body>
+</html>

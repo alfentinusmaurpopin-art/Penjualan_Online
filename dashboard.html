@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f0f2f5; margin: 0; padding: 15px; }
+    .topbar { background: #1e3c72; color: white; padding: 15px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;}
+    .topbar h2 { margin: 0; font-size: 20px; }
+    .topbar .nav a { color: white; margin-right: 15px; text-decoration: none; font-weight: 500; }
+    .grid-laporan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+    .card-laporan { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 5px solid #1e3c72; }
+    .card-laporan h4 { margin: 0 0 10px; color: #666; font-size: 13px; text-transform: uppercase; }
+    .card-laporan .nilai { font-size: 20px; font-weight: bold; color: #1e3c72; }
+    .card-laporan.merah { border-left-color: #dc3545; } .card-laporan.merah .nilai { color: #dc3545; }
+    .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .panel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .panel h3 { margin-top: 0; color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+    input, select, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 100%; margin-bottom: 10px; font-size: 14px; font-family: inherit; }
+    button.aksi { background: #28a745; color: white; padding: 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; }
+    button.download { background: #17a2b8; color: white; padding: 8px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle;}
+    th { background: #f8f9fa; color: #555; }
+    select.status-dropdown { padding: 5px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-bottom: 0;}
+    @media(max-width:768px){ .grid-laporan{grid-template-columns:repeat(2,1fr);} .main-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div>
+        <h2>Dashboard Admin</h2>
+        <small id="userEmail">Memuat...</small>
+    </div>
+    <div class="nav">
+        <a href="toko.html">Lihat Toko</a>
+        <a href="riwayat.html">📋 Riwayat Lengkap</a>
+        <a href="profil.html">Profil</a>
+        <button class="btn-logout" id="btnLogout" style="background:#dc3545; border:none; padding:8px 15px; border-radius:5px; color:white; cursor:pointer;">Logout</button>
+    </div>
+</div>
+
+<div class="grid-laporan">
+    <div class="card-laporan"><h4>Hari Ini</h4><div class="nilai" id="lapHariIni">Rp 0</div></div>
+    <div class="card-laporan"><h4>Kemarin</h4><div class="nilai" id="lapKemarin">Rp 0</div></div>
+    <div class="card-laporan"><h4>Bulan Ini</h4><div class="nilai" id="lapBulanIni">Rp 0</div></div>
+    <div class="card-laporan merah"><h4>Bulan Kemarin</h4><div class="nilai" id="lapBulanKemarin">Rp 0</div></div>
+</div>
+
+<div class="main-grid">
+    <div>
+        <div class="panel">
+            <h3>Tambah Barang Baru</h3>
+            <input type="text" id="namaBarang" placeholder="Nama Barang">
+            <input type="number" id="hargaBarang" placeholder="Harga Jual (Rp)">
+            <input type="number" id="stokBarang" placeholder="Jumlah Stok Masuk">
+            <input type="text" id="kategoriBarang" placeholder="Kategori (cth: Pakaian)">
+            <textarea id="deskripsiBarang" placeholder="Deskripsi (opsional)"></textarea>
+            <input type="file" id="gambarBarang" accept="image/*">
+            <button class="aksi" id="btnTambahBarang">Simpan Barang</button>
+        </div>
+
+        <div class="panel">
+            <h3>Tabel Barang & Stok</h3>
+            <button class="download" id="btnDownloadBarang">⬇️ Download Excel</button>
+            <table>
+                <thead><tr><th>Nama</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+                <tbody id="tabelBarang"></tbody>
+            </table>
+        </div>
+
+        <!-- TABEL PESANAN DENGAN STATUS -->
+        <div class="panel">
+            <h3>Pesanan Masuk (Ubah Status)</h3>
+            <table>
+                <thead><tr><th>Pembeli</th><th>Barang</th><th>Total</th><th>Status Pesanan</th><th>Chat</th></tr></thead>
+                <tbody id="tabelPesanan"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>Notifikasi Terbaru</h3>
+        <div id="listRiwayat"></div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let currentUser = null;
+
+checkLoginState(async (user) => {
+    const profil = await getUserProfile(user.uid);
+    if (!profil || profil.role !== "admin") { alert("Akses Ditolak!"); window.location.href = "toko.html"; return; }
+    currentUser = { uid: user.uid, ...profil };
+    document.getElementById('userEmail').innerText = "Admin: " + profil.nama;
+    loadDashboard();
+}, () => window.location.href = "login.html");
+
+document.getElementById('btnLogout').addEventListener('click', async () => { await logoutAccount(); window.location.href = "login.html"; });
+
+async function loadDashboard() { 
+    await muatBarang(); 
+    await muatLaporan(); 
+    await muatRiwayat(); 
+    await muatPesananAdmin();
+}
+
+document.getElementById('btnTambahBarang').addEventListener('click', async () => {
+    const nama = document.getElementById('namaBarang').value.trim();
+    const harga = document.getElementById('hargaBarang').value;
+    const stok = document.getElementById('stokBarang').value;
+    const kategori = document.getElementById('kategoriBarang').value.trim();
+    const deskripsi = document.getElementById('deskripsiBarang').value.trim();
+    const fileGambar = document.getElementById('gambarBarang').files[0];
+    if (!nama || !harga || !stok) return alert("Nama, harga, dan stok wajib diisi!");
+    let gambar = "";
+    if (fileGambar) { if (fileGambar.size > 500000) return alert("Maks 500KB"); gambar = await fileToBase64(fileGambar); }
+    try {
+        await addBarang(nama, harga, stok, kategori, deskripsi, gambar);
+        alert("Barang ditambahkan!");
+        ['namaBarang','hargaBarang','stokBarang','kategoriBarang','deskripsiBarang','gambarBarang'].forEach(id => document.getElementById(id).value = '');
+        loadDashboard();
+    } catch (e) { alert("Error: " + e.message); }
+});
+
+async function muatBarang() {
+    const tbody = document.getElementById('tabelBarang');
+    tbody.innerHTML = "<tr><td colspan='4'>Loading...</td></tr>";
+    try {
+        const list = await getBarang();
+        tbody.innerHTML = "";
+        if (list.length === 0) { tbody.innerHTML = "<tr><td colspan='4'>Belum ada barang.</td></tr>"; return; }
+        list.forEach(b => {
+            tbody.innerHTML += `<tr>
+                <td>${b.nama}<br><small>${b.kategori || '-'}</small></td>
+                <td>Rp ${b.harga.toLocaleString('id-ID')}</td>
+                <td>${b.stok}</td>
+                <td>
+                    <button class="edit" onclick="editStok('${b.id}','${b.nama.replace(/'/g,"")}',${b.stok})" style="background:#ffc107; border:none; padding:5px; border-radius:3px; cursor:pointer;">Edit</button>
+                    <button class="hapus" onclick="hapusBarang('${b.id}','${b.nama.replace(/'/g,"")}')" style="background:#dc3545; color:white; border:none; padding:5px; border-radius:3px; cursor:pointer;">Hapus</button>
+                </td>
+            </tr>`;
+        });
+    } catch (e) { tbody.innerHTML = `<tr><td colspan='4' style='color:red'>${e.message}</td></tr>`; }
+}
+
+window.editStok = async (id, nama, stokLama) => {
+    const baru = prompt(`Ubah stok ${nama}:`, stokLama);
+    if (baru === null) return;
+    await updateStokBarang(id, baru);
+    await addRiwayat("MASUK", `Stok ${nama} diubah: ${stokLama} → ${baru}`);
+    alert("Stok diperbarui"); loadDashboard();
+};
+window.hapusBarang = async (id, nama) => { if (!confirm(`Hapus ${nama}?`)) return; await deleteBarang(id, nama); loadDashboard(); };
+
+async function muatLaporan() {
+    const list = await getAllTransaksi();
+    const now = new Date();
+    const aHari = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const aKem = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const aBln = new Date(now.getFullYear(), now.getMonth(), 1);
+    const aBlnKem = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const akBlnKem = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    let h=0,k=0,b=0,bk=0;
+    list.forEach(t => {
+        const tgl = t.tanggal?.toDate ? t.tanggal.toDate() : new Date(t.tanggal);
+        const tot = t.total || 0;
+        if (tgl >= aHari) h+=tot; else if (tgl >= aKem) k+=tot;
+        if (tgl >= aBln) b+=tot; else if (tgl >= aBlnKem && tgl <= akBlnKem) bk+=tot;
+    });
+    document.getElementById('lapHariIni').innerText = "Rp " + h.toLocaleString('id-ID');
+    document.getElementById('lapKemarin').innerText = "Rp " + k.toLocaleString('id-ID');
+    document.getElementById('lapBulanIni').innerText = "Rp " + b.toLocaleString('id-ID');
+    document.getElementById('lapBulanKemarin').innerText = "Rp " + bk.toLocaleString('id-ID');
+}
+
+async function muatRiwayat() {
+    const c = document.getElementById('listRiwayat');
+    try {
+        const list = await getRiwayat();
+        c.innerHTML = "";
+        list.slice(0, 10).forEach(r => { 
+            const tgl = r.tanggal?.toDate ? r.tanggal.toDate() : new Date(r.tanggal);
+            let warna = r.tipe === "MASUK" ? "#28a745" : r.tipe === "KELUAR" ? "#ffc107" : "#dc3545";
+            c.innerHTML += `<div class="notif-box" style="border-left: 3px solid ${warna}; padding-left:10px; margin-bottom:8px; font-size:12px;"><strong>${r.tipe}</strong> - ${r.keterangan}<br><small>${tgl.toLocaleString('id-ID')}</small></div>`;
+        });
+    } catch(e) { c.innerHTML = `<p style='color:red'>${e.message}</p>`; }
+}
+
+async function muatPesananAdmin() {
+    const tbody = document.getElementById('tabelPesanan');
+    try {
+        const list = await getAllTransaksi();
+        tbody.innerHTML = "";
+        if(list.length === 0) { tbody.innerHTML = "<tr><td colspan='5'>Belum ada pesanan.</td></tr>"; return; }
+        
+        for(const t of list) {
+            const statusSekarang = t.status || "Dikemas"; // Default jika data lama belum ada status
+            
+            // Dropdown untuk ubah status
+            const dropdownStatus = `
+                <select class="status-dropdown" onchange="ubahStatus('${t.id}', this.value)">
+                    <option value="Dikemas" ${statusSekarang === 'Dikemas' ? 'selected' : ''}>📦 Dikemas</option>
+                    <option value="Dikirim" ${statusSekarang === 'Dikirim' ? 'selected' : ''}>🚚 Dikirim</option>
+                    <option value="Selesai" ${statusSekarang === 'Selesai' ? 'selected' : ''}>✅ Selesai</option>
+                </select>
+            `;
+
+            tbody.innerHTML += `<tr>
+                <td>${t.userName}</td>
+                <td>${t.namaBarang} (${t.ukuran})</td>
+                <td>Rp ${(t.total||0).toLocaleString('id-ID')}</td>
+                <td>${dropdownStatus}</td>
+                <td><button onclick="bukaChat('${t.id}')" style="background:#17a2b8; color:white; border:none; padding:5px; border-radius:3px; cursor:pointer;">💬 Chat</button></td>
+            </tr>`;
+        }
+    } catch(e) { tbody.innerHTML = `<tr><td colspan='5' style="color:red">${e.message}</td></tr>`; }
+}
+
+// FUNGSI UBAH STATUS DARI ADMIN
+window.ubahStatus = async (orderId, statusBaru) => {
+    try {
+        await updateStatusPesanan(orderId, statusBaru);
+        alert(`Status pesanan berhasil diubah menjadi: ${statusBaru}`);
+    } catch(e) { alert("Gagal ubah status: " + e.message); }
+};
+
+window.bukaChat = async (orderId) => {
+    const modal = prompt("Ketik balasan untuk pembeli:");
+    if(modal) {
+        await kirimPesan(orderId, "admin", modal);
+        alert("Pesan terkirim ke pembeli!");
+    }
+};
+
+document.getElementById('btnDownloadBarang').addEventListener('click', async () => {
+    const list = await getBarang();
+    let csv = "Nama Barang,Kategori,Harga,Stok\n";
+    list.forEach(b => { csv += `"${b.nama}","${b.kategori || '-'}",${b.harga},${b.stok}\n`; });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "Data_Barang.csv"; link.click();
+});
+</script>
+</body>
+</html>

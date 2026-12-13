@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riwayat Lengkap - Admin</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f0f2f5; margin: 0; padding: 15px; }
+    .topbar { background: #1e3c72; color: white; padding: 15px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 20px; }
+    .nav a { color: white; margin-right: 15px; text-decoration: none; font-weight: 500; }
+    .nav a:hover { text-decoration: underline; }
+    .btn-logout { background: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .container { max-width: 1100px; margin: auto; }
+    .tabs { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+    .tab { padding: 10px 20px; background: white; border: none; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: bold; color: #666; border-bottom: 3px solid transparent; }
+    .tab.active { background: #1e3c72; color: white; border-bottom-color: #ffc107; }
+    .panel { background: white; padding: 20px; border-radius: 0 10px 10px 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
+    .filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .filter-bar input { flex: 1; min-width: 150px; }
+    button.download { background: #17a2b8; color: white; padding: 8px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { background: #f8f9fa; color: #555; position: sticky; top: 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+    .badge.masuk { background: #d4edda; color: #155724; }
+    .badge.keluar { background: #fff3cd; color: #856404; }
+    .badge.hapus { background: #f8d7da; color: #721c24; }
+    .grid-ringkasan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+    .card { background: white; padding: 18px; border-radius: 10px; border-left: 5px solid #1e3c72; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .card h4 { margin: 0 0 8px; font-size: 12px; color: #666; text-transform: uppercase; }
+    .card .nilai { font-size: 20px; font-weight: bold; color: #1e3c72; }
+    .card.merah { border-left-color: #dc3545; } .card.merah .nilai { color: #dc3545; }
+    .empty { text-align: center; padding: 40px; color: #888; }
+    @media(max-width:768px){ .grid-ringkasan{grid-template-columns:repeat(2,1fr);} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div>
+        <h2>📋 Riwayat & Laporan</h2>
+        <small id="userEmail">Loading...</small>
+    </div>
+    <div class="nav">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="toko.html">Lihat Toko</a>
+        <a href="profil.html">Profil</a>
+        <button class="btn-logout" id="btnLogout">Logout</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="grid-ringkasan">
+        <div class="card"><h4>Hari Ini</h4><div class="nilai" id="lapHariIni">Rp 0</div></div>
+        <div class="card"><h4>Kemarin</h4><div class="nilai" id="lapKemarin">Rp 0</div></div>
+        <div class="card"><h4>Bulan Ini</h4><div class="nilai" id="lapBulanIni">Rp 0</div></div>
+        <div class="card merah"><h4>Bulan Kemarin</h4><div class="nilai" id="lapBulanKemarin">Rp 0</div></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="gantiTab('riwayat', this)">Riwayat Masuk/Keluar</button>
+        <button class="tab" onclick="gantiTab('transaksi', this)">Transaksi Penjualan</button>
+    </div>
+
+    <div id="tab-riwayat" class="panel">
+        <div class="filter-bar">
+            <input type="text" id="cariRiwayat" placeholder="🔍 Cari keterangan...">
+            <select id="filterTipe">
+                <option value="">Semua Tipe</option>
+                <option value="MASUK">Barang Masuk</option>
+                <option value="KELUAR">Barang Keluar</option>
+                <option value="HAPUS">Barang Dihapus</option>
+            </select>
+            <button class="download" onclick="downloadExcelRiwayat()">⬇️ Download Excel</button>
+        </div>
+        <table>
+            <thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th></tr></thead>
+            <tbody id="tabelRiwayat"><tr><td colspan="3">Memuat...</td></tr></tbody>
+        </table>
+    </div>
+
+    <div id="tab-transaksi" class="panel" style="display:none;">
+        <div class="filter-bar">
+            <input type="text" id="cariTransaksi" placeholder="🔍 Cari nama pembeli / barang...">
+            <button class="download" onclick="downloadExcelTransaksi()">⬇️ Download Excel</button>
+        </div>
+        <table>
+            <thead><tr><th>Tanggal</th><th>Pembeli</th><th>Barang</th><th>Jumlah</th><th>Total</th></tr></thead>
+            <tbody id="tabelTransaksi"><tr><td colspan="5">Memuat...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let currentUser = null;
+let semuaRiwayat = [];
+let semuaTransaksi = [];
+
+checkLoginState(async (user) => {
+    const profil = await getUserProfile(user.uid);
+    if (!profil || profil.role !== "admin") { alert("Halaman ini hanya untuk Admin!"); window.location.href = "toko.html"; return; }
+    currentUser = { uid: user.uid, ...profil };
+    document.getElementById('userEmail').innerText = "Admin: " + profil.nama;
+    loadSemua();
+}, () => window.location.href = "login.html");
+
+document.getElementById('btnLogout').addEventListener('click', async () => { await logoutAccount(); window.location.href = "login.html"; });
+
+async function loadSemua() { await muatLaporan(); await muatRiwayat(); await muatTransaksi(); }
+
+window.gantiTab = (nama, btn) => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+    document.getElementById('tab-' + nama).style.display = 'block';
+};
+
+async function muatLaporan() {
+    semuaTransaksi = await getAllTransaksi();
+    const now = new Date();
+    const aHari = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const aKem = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const aBln = new Date(now.getFullYear(), now.getMonth(), 1);
+    const aBlnKem = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const akBlnKem = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    let h=0,k=0,b=0,bk=0;
+    semuaTransaksi.forEach(t => {
+        const tgl = t.tanggal?.toDate ? t.tanggal.toDate() : new Date(t.tanggal);
+        const tot = t.total || 0;
+        if (tgl >= aHari) h+=tot; else if (tgl >= aKem) k+=tot;
+        if (tgl >= aBln) b+=tot; else if (tgl >= aBlnKem && tgl <= akBlnKem) bk+=tot;
+    });
+    document.getElementById('lapHariIni').innerText = "Rp " + h.toLocaleString('id-ID');
+    document.getElementById('lapKemarin').innerText = "Rp " + k.toLocaleString('id-ID');
+    document.getElementById('lapBulanIni').innerText = "Rp " + b.toLocaleString('id-ID');
+    document.getElementById('lapBulanKemarin').innerText = "Rp " + bk.toLocaleString('id-ID');
+}
+
+async function muatRiwayat() {
+    try { semuaRiwayat = await getRiwayat(); renderRiwayat(semuaRiwayat); } 
+    catch(e) { document.getElementById('tabelRiwayat').innerHTML = `<tr><td colspan="3" style="color:red">${e.message}</td></tr>`; }
+}
+
+function renderRiwayat(list) {
+    const tbody = document.getElementById('tabelRiwayat');
+    tbody.innerHTML = "";
+    if (list.length === 0) { tbody.innerHTML = "<tr><td colspan='3' class='empty'>Belum ada riwayat</td></tr>"; return; }
+    list.forEach(r => {
+        const tgl = r.tanggal?.toDate ? r.tanggal.toDate() : new Date(r.tanggal);
+        const cls = r.tipe === "MASUK" ? "masuk" : r.tipe === "KELUAR" ? "keluar" : "hapus";
+        tbody.innerHTML += `<tr><td>${tgl.toLocaleString('id-ID')}</td><td><span class="badge ${cls}">${r.tipe}</span></td><td>${r.keterangan}</td></tr>`;
+    });
+}
+
+document.getElementById('cariRiwayat').addEventListener('input', () => {
+    const q = document.getElementById('cariRiwayat').value.toLowerCase();
+    const tipe = document.getElementById('filterTipe').value;
+    renderRiwayat(semuaRiwayat.filter(r => r.keterangan.toLowerCase().includes(q) && (!tipe || r.tipe === tipe)));
+});
+document.getElementById('filterTipe').addEventListener('change', () => document.getElementById('cariRiwayat').dispatchEvent(new Event('input')));
+
+async function muatTransaksi() {
+    if (semuaTransaksi.length === 0) { document.getElementById('tabelTransaksi').innerHTML = "<tr><td colspan='5' class='empty'>Belum ada transaksi</td></tr>"; return; }
+    renderTransaksi(semuaTransaksi);
+}
+
+function renderTransaksi(list) {
+    const tbody = document.getElementById('tabelTransaksi');
+    tbody.innerHTML = "";
+    if (list.length === 0) { tbody.innerHTML = "<tr><td colspan='5' class='empty'>Tidak ada transaksi</td></tr>"; return; }
+    list.forEach(t => {
+        const tgl = t.tanggal?.toDate ? t.tanggal.toDate() : new Date(t.tanggal);
+        tbody.innerHTML += `<tr><td>${tgl.toLocaleString('id-ID')}</td><td>${t.userName || '-'}</td><td>${t.namaBarang}</td><td>${t.jumlah} pcs</td><td>Rp ${(t.total||0).toLocaleString('id-ID')}</td></tr>`;
+    });
+}
+
+document.getElementById('cariTransaksi').addEventListener('input', () => {
+    const q = document.getElementById('cariTransaksi').value.toLowerCase();
+    renderTransaksi(semuaTransaksi.filter(t => (t.userName||"").toLowerCase().includes(q) || (t.namaBarang||"").toLowerCase().includes(q)));
+});
+
+// DOWNLOAD CSV FUNCTIONS
+function downloadExcelRiwayat() {
+    let csv = "Tanggal,Tipe,Keterangan\n";
+    const list = document.getElementById('cariRiwayat').value || document.getElementById('filterTipe').value 
+        ? semuaRiwayat.filter(r => r.keterangan.toLowerCase().includes(document.getElementById('cariRiwayat').value.toLowerCase()) && (!document.getElementById('filterTipe').value || r.tipe === document.getElementById('filterTipe').value))
+        : semuaRiwayat;
+    list.forEach(r => {
+        const tgl = r.tanggal?.toDate ? r.tanggal.toDate() : new Date(r.tanggal);
+        csv += `"${tgl.toLocaleString('id-ID')}","${r.tipe}","${r.keterangan}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "Riwayat_Barang.csv"; link.click();
+}
+
+function downloadExcelTransaksi() {
+    let csv = "Tanggal,Pembeli,Barang,Jumlah,Total\n";
+    const q = document.getElementById('cariTransaksi').value.toLowerCase();
+    const list = q ? semuaTransaksi.filter(t => (t.userName||"").toLowerCase().includes(q) || (t.namaBarang||"").toLowerCase().includes(q)) : semuaTransaksi;
+    list.forEach(t => {
+        const tgl = t.tanggal?.toDate ? t.tanggal.toDate() : new Date(t.tanggal);
+        csv += `"${tgl.toLocaleString('id-ID')}","${t.userName}","${t.namaBarang}",${t.jumlah},${t.total}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "Transaksi_Penjualan.csv"; link.click();
+}
+</script>
+</body>
+</html>

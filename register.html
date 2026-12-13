@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Daftar Akun - Toko Online</title>
+<style>
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg,#11998e,#38ef7d); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+    .box { background: white; padding: 35px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); width: 400px; max-width: 100%; }
+    h2 { text-align: center; color: #333; margin-bottom: 20px; }
+    input, select, textarea { width: 100%; padding: 11px; margin: 7px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-family: inherit; }
+    textarea { resize: vertical; min-height: 60px; }
+    button { width: 100%; padding: 12px; background: #11998e; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+    button:hover { background: #0d7a70; }
+    .link { text-align: center; margin-top: 15px; font-size: 14px; color: #666; }
+    .link a { color: #11998e; font-weight: bold; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="box">
+    <h2>Daftar Akun Baru</h2>
+    <input type="text" id="nama" placeholder="Nama Lengkap">
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password (min 6 karakter)">
+    <select id="jenisKelamin">
+        <option value="">-- Pilih Jenis Kelamin --</option>
+        <option value="Laki-laki">Laki-laki</option>
+        <option value="Perempuan">Perempuan</option>
+    </select>
+    <input type="tel" id="noHp" placeholder="No HP">
+    <textarea id="alamat" placeholder="Alamat Lengkap"></textarea>
+    <button id="btnRegister">Daftar Sekarang</button>
+    <div class="link">Sudah punya akun? <a href="login.html">Login</a></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+document.getElementById('btnRegister').addEventListener('click', async () => {
+    const data = {
+        nama: document.getElementById('nama').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        jenisKelamin: document.getElementById('jenisKelamin').value,
+        noHp: document.getElementById('noHp').value.trim(),
+        alamat: document.getElementById('alamat').value.trim()
+    };
+    if (!data.nama || !data.email || !data.password || !data.jenisKelamin || !data.alamat)
+        return alert("Semua data wajib diisi!");
+    if (data.password.length < 6) return alert("Password minimal 6 karakter!");
+
+    try {
+        await registerUser(data);
+        alert("Registrasi Berhasil! Silakan login.");
+        window.location.href = "login.html";
+    } catch (e) {
+        alert("Gagal daftar: " + e.message);
+    }
+});
+</script>
+</body>
+</html>

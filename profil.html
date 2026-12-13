@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profil Saya</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+    body { background: #f5f5f5; margin: 0; padding: 0; padding-bottom: 30px; }
+    .header { background: linear-gradient(to bottom, #ee4d2d, #ff7337); color: white; padding: 30px 20px 20px; display: flex; align-items: center; gap: 15px; }
+    .avatar { width: 60px; height: 60px; border-radius: 50%; background: #fff; object-fit: cover; border: 2px solid #fff; }
+    .user-details h2 { margin: 0 0 5px; font-size: 20px; }
+    .user-details p { margin: 0; font-size: 13px; opacity: 0.8; }
+    .container { max-width: 800px; margin: -10px auto 0; padding: 0 15px; position: relative; z-index: 10; }
+    .menu-box { background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .menu-title { font-weight: bold; font-size: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; color: #333; align-items: center;}
+    .menu-title a { color: #ee4d2d; font-size: 13px; text-decoration: none; font-weight: normal;}
+    
+    /* MENU GRID & BADGE */
+    .menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 10px; }
+    .menu-item { font-size: 12px; color: #555; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; position: relative;}
+    .menu-item div.icon { font-size: 28px; margin-bottom: 2px; }
+    
+    /* BADGE ANGKA MERAH */
+    .badge { position: absolute; top: -5px; right: 25%; background: #dc3545; color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 10px; display: none; }
+
+    .order-card { border: 1px solid #eee; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .order-header { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-bottom: 8px; border-bottom: 1px dashed #eee; padding-bottom: 8px; }
+    .order-body { display: flex; gap: 10px; align-items: center; }
+    .order-body img { width: 50px; height: 50px; border-radius: 5px; object-fit: cover; }
+    .order-body div { flex: 1; }
+    .order-body h4 { margin: 0 0 5px; font-size: 13px; color: #333; }
+    .order-body .harga { color: #ee4d2d; font-weight: bold; font-size: 13px;}
+    .status { font-weight: bold; text-transform: uppercase; font-size: 11px;}
+    
+    .form-group { margin-bottom: 10px; }
+    .form-group label { font-size: 13px; font-weight: bold; display: block; margin-bottom: 4px; color: #555; }
+    .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-family: inherit;}
+    .btn-save { background: #ee4d2d; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; width: 100%; cursor: pointer; margin-top: 10px;}
+    .btn-logout { display:block; text-align:center; margin-top:15px; color:#dc3545; text-decoration:none; font-weight:bold; font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <img id="fotoProfil" class="avatar" src="https://via.placeholder.com/60?text=User" alt="Foto Profil">
+    <div class="user-details">
+        <h2 id="namaUser">Memuat...</h2>
+        <p id="emailUser">Memuat...</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- MENU PESANAN DENGAN BADGE ANGKA -->
+    <div class="menu-box">
+        <div class="menu-title">
+            <span>Pesanan Saya</span>
+            <a href="pesanan.html?status=Selesai">Lihat Riwayat Pesanan ></a>
+        </div>
+        <div class="menu-grid">
+            <a href="pesanan.html?status=Belum Bayar" class="menu-item">
+                <div class="icon">💳</div>Belum Bayar
+                <span class="badge" id="badgeBelumBayar">0</span>
+            </a>
+            <a href="pesanan.html?status=Dikemas" class="menu-item">
+                <div class="icon">📦</div>Dikemas
+                <span class="badge" id="badgeDikemas">0</span>
+            </a>
+            <a href="pesanan.html?status=Dikirim" class="menu-item">
+                <div class="icon">🚚</div>Dikirim
+                <span class="badge" id="badgeDikirim">0</span>
+            </a>
+            <a href="pesanan.html?status=Selesai" class="menu-item">
+                <div class="icon">⭐</div>Beri Penilaian
+                <span class="badge" id="badgeSelesai">0</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="menu-box">
+        <div class="menu-title">Dompet Saya</div>
+        <div class="menu-grid">
+            <div class="menu-item"><div class="icon">💵</div>Saldo</div>
+            <div class="menu-item"><div class="icon">🪙</div>Koin</div>
+            <div class="menu-item"><div class="icon">🎟️</div>Voucher</div>
+            <div class="menu-item"><div class="icon">🎁</div>Bonus</div>
+        </div>
+    </div>
+
+    <div class="menu-box" id="riwayat">
+        <div class="menu-title">Riwayat Pembelian Terakhir</div>
+        <div id="listPesanan"><p style="text-align:center; font-size:13px; color:#888;">Memuat pesanan...</p></div>
+    </div>
+
+    <div class="menu-box">
+        <div class="menu-title">Pengaturan Profil</div>
+        <div class="form-group">
+            <label>Ganti Foto Profil</label>
+            <input type="file" id="inputFoto" accept="image/*">
+        </div>
+        <div class="form-group">
+            <label>Alamat Lengkap</label>
+            <textarea id="alamat" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+            <label>No HP</label>
+            <input type="tel" id="noHp">
+        </div>
+        <button class="btn-save" id="btnSimpan">Simpan Perubahan</button>
+        <a href="toko.html" style="display:block; text-align:center; margin-top:15px; color:#ee4d2d; text-decoration:none; font-weight:bold;">⬅️ Kembali ke Beranda</a>
+        <a href="#" id="btnLogout" class="btn-logout">Logout</a>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let currentUser = null;
+
+auth.onAuthStateChanged(async (user) => {
+    if (!user) { window.location.href = "login.html"; return; }
+    const profil = await getUserProfile(user.uid);
+    if (!profil) { alert("Profil tidak ditemukan"); return; }
+    currentUser = { uid: user.uid, ...profil };
+
+    document.getElementById('fotoProfil').src = profil.foto || "https://via.placeholder.com/60?text=User";
+    document.getElementById('namaUser').innerText = profil.nama || "User";
+    document.getElementById('emailUser').innerText = profil.email;
+    document.getElementById('alamat').value = profil.alamat || "";
+    document.getElementById('noHp').value = profil.noHp || "";
+
+    loadDataDanBadge();
+});
+
+// FUNGSI MENGHITUNG BADGE (ANGKA MERAH)
+async function loadDataDanBadge() {
+    const list = await getOrders(currentUser.uid);
+    
+    // Hitung jumlah per status
+    const countDikemas = list.filter(t => t.status === "Dikemas").length;
+    const countDikirim = list.filter(t => t.status === "Dikirim").length;
+    const countSelesai = list.filter(t => t.status === "Selesai").length;
+
+    // Tampilkan Badge jika lebih dari 0
+    if(countDikemas > 0) { document.getElementById('badgeDikemas').innerText = countDikemas; document.getElementById('badgeDikemas').style.display = 'inline-block'; }
+    if(countDikirim > 0) { document.getElementById('badgeDikirim').innerText = countDikirim; document.getElementById('badgeDikirim').style.display = 'inline-block'; }
+    if(countSelesai > 0) { document.getElementById('badgeSelesai').innerText = countSelesai; document.getElementById('badgeSelesai').style.display = 'inline-block'; }
+
+    // Render Riwayat Bawah
+    const container = document.getElementById('listPesanan');
+    container.innerHTML = "";
+    if (list.length === 0) {
+        container.innerHTML = "<p style='text-align:center; font-size:13px; color:#888;'>Belum ada pesanan.</p>";
+        return;
+    }
+    list.slice(0, 5).forEach(trx => {
+        const tgl = trx.tanggal?.toDate ? trx.tanggal.toDate() : new Date(trx.tanggal);
+        const gambarBarang = trx.gambar || "https://via.placeholder.com/50";
+        let statusColor = "#856404"; if(trx.status === "Dikirim") statusColor = "#004085"; if(trx.status === "Selesai") statusColor = "#155724";
+
+        container.innerHTML += `
+            <div class="order-card">
+                <div class="order-header">
+                    <span>${tgl.toLocaleDateString('id-ID')} | ${trx.orderId || '-'}</span>
+                    <span class="status" style="color:${statusColor}">${trx.status || 'Dikemas'}</span>
+                </div>
+                <div class="order-body">
+                    <img src="${gambarBarang}" alt="Produk">
+                    <div>
+                        <h4>${trx.namaBarang || 'Produk'}</h4>
+                        <div style="font-size:12px; color:#666;">Total: Rp ${(trx.total || 0).toLocaleString('id-ID')}</div>
+                        <a href="lacak.html?id=${trx.id}" style="display:inline-block; margin-top:5px; padding:4px 8px; background:#f5f5f5; border:1px solid #ddd; border-radius:4px; font-size:12px; text-decoration:none; color:#333;">Lacak / Detail</a>
+                    </div>
+                </div>
+            </div>`;
+    });
+}
+
+document.getElementById('btnSimpan').addEventListener('click', async () => {
+    const data = { alamat: document.getElementById('alamat').value.trim(), noHp: document.getElementById('noHp').value.trim() };
+    const file = document.getElementById('inputFoto').files[0];
+    if (file) { if (file.size > 500000) return alert("Maksimal foto 500KB"); data.foto = await fileToBase64(file); }
+    try {
+        await updateProfil(currentUser.uid, data);
+        alert("Profil berhasil diperbarui!"); window.location.reload();
+    } catch(e) { alert("Gagal simpan: " + e.message); }
+});
+
+document.getElementById('btnLogout').addEventListener('click', async (e) => {
+    e.preventDefault(); await logoutAccount(); window.location.href = "login.html";
+});
+</script>
+</body>
+</html>

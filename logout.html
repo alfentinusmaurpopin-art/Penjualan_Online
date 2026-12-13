@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Logout...</title>
+</head>
+<body>
+<h2 style="text-align:center; margin-top:50px;">Sedang keluar dari akun...</h2>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+    // Paksa logout dan hapus sesi
+    auth.signOut().then(() => {
+        alert("Sesi berhasil dibersihkan! Silakan login kembali.");
+        window.location.href = "login.html";
+    });
+</script>
+</body>
+</html>

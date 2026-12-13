@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Seed Data - Isi Barang Contoh</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .box { background: white; padding: 40px; border-radius: 15px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.1); max-width: 400px; }
+    h2 { color: #333; }
+    p { color: #666; font-size: 14px; line-height: 1.6; }
+    button { padding: 14px 30px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 100%; }
+    button:hover { background: #218838; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    .info { background: #fff3cd; padding: 15px; border-radius: 8px; color: #856404; font-size: 13px; text-align: left; margin-bottom: 15px; }
+</style>
+</head>
+<body>
+<div class="box">
+    <h2>🌱 Isi Data Barang Contoh</h2>
+    <div class="info">
+        <strong>Catatan:</strong> Jalankan halaman ini <strong>sekali saja</strong> untuk mengisi 10 barang contoh ke database Firestore. Setelah selesai, kamu bisa hapus file ini atau abaikan.
+    </div>
+    <p>Klik tombol di bawah untuk memasukkan 10 produk contoh (baju, celana, sepatu, tas, dll.) ke cloud.</p>
+    <button id="btnSeed">Isi Data Sekarang</button>
+    <p id="hasil" style="margin-top: 15px; font-weight: bold;"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+document.getElementById('btnSeed').addEventListener('click', async () => {
+    const btn = document.getElementById('btnSeed');
+    btn.disabled = true;
+    btn.innerText = "Sedang mengisi...";
+    try {
+        const jumlah = await seedBarangContoh();
+        document.getElementById('hasil').innerText = `✅ Berhasil memasukkan ${jumlah} barang contoh ke cloud!`;
+        btn.innerText = "Selesai ✓";
+    } catch (e) {
+        document.getElementById('hasil').innerText = "❌ Gagal: " + e.message;
+        btn.disabled = false;
+        btn.innerText = "Coba Lagi";
+    }
+});
+</script>
+</body>
+</html>

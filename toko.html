@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toko Online</title>
+<style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f5f5f5; margin: 0; padding: 0; }
+
+    /* NAVBAR */
+    .navbar { background: #ee4d2d; color: white; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .navbar h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; }
+    .nav-links a { color: white; text-decoration: none; font-weight: 500; font-size: 14px; transition: 0.2s; position: relative;}
+    .nav-links a:hover { opacity: 0.8; }
+    .cart-icon { font-size: 20px; text-decoration: none; }
+    .cart-badge { position: absolute; top: -5px; right: -10px; background: #ffc107; color: #333; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 10px; }
+    .user-info { font-size: 13px; background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 15px; }
+    .btn-admin { background: #ffc107; color: #333 !important; padding: 6px 12px; border-radius: 5px; font-weight: bold !important; }
+
+    /* BANNER */
+    .banner { background: linear-gradient(to right, #ee4d2d, #ff7337); color: white; text-align: center; padding: 30px 20px; margin-bottom: 20px; }
+    .banner h2 { margin: 0 0 10px; font-size: 24px; }
+    .banner p { margin: 0; font-size: 14px; opacity: 0.9; }
+
+    /* SEARCH */
+    .search-container { max-width: 1200px; margin: 0 auto 20px; padding: 0 20px; display: flex; gap: 10px; }
+    .search-container input { flex: 1; padding: 12px 20px; border: 1px solid #ddd; border-radius: 25px; font-size: 14px; }
+    .search-container select { padding: 12px 15px; border: 1px solid #ddd; border-radius: 25px; font-size: 14px; background: white; }
+
+    /* KATALOG */
+    .container { max-width: 1200px; margin: auto; padding: 0 20px 40px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+    
+    /* CARD PRODUK */
+    .produk { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: 0.2s; display: flex; flex-direction: column; }
+    .produk:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); transform: translateY(-3px); }
+    .produk img { width: 100%; height: 180px; object-fit: cover; background: #eee; }
+    .produk .info { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+    .produk h3 { margin: 0 0 5px; font-size: 14px; color: #333; height: 36px; overflow: hidden; }
+    .produk .harga { color: #ee4d2d; font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+    .produk .stok { color: #888; font-size: 12px; margin-bottom: 10px; }
+    
+    /* TOMBOL PRODUK */
+    .btn-group { display: flex; gap: 5px; margin-top: auto; }
+    .btn-beli { flex: 1; padding: 8px; background: #ee4d2d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; font-size: 13px; }
+    .btn-cart { flex: 1; padding: 8px; background: #fff; color: #ee4d2d; border: 1px solid #ee4d2d; border-radius: 4px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; font-size: 13px; }
+    .btn-beli:hover { background: #d84324; color: white;}
+    .btn-cart:hover { background: #ffebe8; }
+
+    @media (max-width: 768px) {
+        .navbar { padding: 12px 15px; }
+        .nav-links { gap: 10px; }
+        .user-info { display: none; }
+        .grid { grid-template-columns: repeat(2, 1fr); }
+        .produk img { height: 140px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <h1>🛒 Toko Online</h1>
+    <div class="nav-links">
+        <span class="user-info" id="userInfo">Memuat...</span>
+        <a href="profil.html">Profil Saya</a>
+        <a href="keranjang.html" class="cart-icon">🛒 <span class="cart-badge" id="cartBadge">0</span></a>
+        <a href="dashboard.html" id="btnKembaliAdmin" class="btn-admin" style="display:none;">⬅️ Dashboard</a>
+        <a href="#" id="btnLogout">Logout</a>
+    </div>
+</div>
+
+<div class="banner">
+    <h2>Selamat Datang di Toko Kami!</h2>
+    <p>Temukan produk terbaik dengan harga terjangkau</p>
+</div>
+
+<div class="search-container">
+    <input type="text" id="cari" placeholder="🔍 Cari produk impianmu...">
+    <select id="kategoriFilter"><option value="">Semua Kategori</option></select>
+</div>
+
+<div class="container">
+    <div class="info-text" id="info" style="color:#666; font-size:14px; margin-bottom:15px;">Menampilkan semua produk...</div>
+    <div class="grid" id="katalog"></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+let currentUser = { uid: "", nama: "Pelanggan" };
+let semuaBarang = [];
+
+// Cek Login
+auth.onAuthStateChanged(async (user) => {
+    if (user) {
+        currentUser.uid = user.uid;
+        document.getElementById('userInfo').innerText = "👤 " + user.email;
+        
+        if (user.email === "admin@toko.com") {
+            document.getElementById('btnKembaliAdmin').style.display = "block";
+            document.getElementById('userInfo').innerText = "👑 Admin: " + user.email;
+        }
+        
+        const profil = await getUserProfile(user.uid);
+        if (profil && profil.nama) currentUser.nama = profil.nama;
+        
+        loadKatalog();
+        updateCartBadge();
+    } else {
+        window.location.href = "login.html";
+    }
+});
+
+document.getElementById('btnLogout').addEventListener('click', async (e) => {
+    e.preventDefault(); await logoutAccount(); window.location.href = "login.html";
+});
+
+async function updateCartBadge() {
+    if (!currentUser.uid) return;
+    const cart = await getCart(currentUser.uid);
+    const totalItem = cart.reduce((sum, item) => sum + item.jumlah, 0);
+    const badge = document.getElementById('cartBadge');
+    if (badge) {
+        badge.innerText = totalItem;
+        badge.style.display = totalItem > 0 ? 'inline-block' : 'none';
+    }
+}
+
+async function loadKatalog() {
+    const grid = document.getElementById('katalog');
+    try {
+        semuaBarang = await getBarang();
+        const katSet = new Set(semuaBarang.map(b => b.kategori).filter(Boolean));
+        const sel = document.getElementById('kategoriFilter');
+        sel.innerHTML = '<option value="">Semua Kategori</option>';
+        katSet.forEach(k => sel.innerHTML += `<option value="${k}">${k}</option>`);
+        renderKatalog(semuaBarang);
+    } catch (e) { grid.innerHTML = `<p style="color:red; text-align:center;">Gagal memuat: ${e.message}</p>`; }
+}
+
+// RENDER KATALOG (Menggunakan link ke detail.html)
+function renderKatalog(list) {
+    const grid = document.getElementById('katalog');
+    grid.innerHTML = "";
+    if (list.length === 0) { grid.innerHTML = "<div class='empty'>Produk tidak ditemukan 😢</div>"; return; }
+    
+    list.forEach(b => {
+        const img = b.gambar || "https://via.placeholder.com/300x200?text=No+Image";
+        const isHabis = b.stok <= 0;
+        
+        grid.innerHTML += `
+            <div class="produk">
+                <a href="detail.html?id=${b.id}">
+                    <img src="${img}" alt="${b.nama}">
+                </a>
+                <div class="info">
+                    <a href="detail.html?id=${b.id}" style="text-decoration:none; color:inherit;">
+                        <h3 title="${b.nama}">${b.nama}</h3>
+                    </a>
+                    <div class="harga">Rp ${b.harga.toLocaleString('id-ID')}</div>
+                    <div class="stok">Stok: ${b.stok} | ${b.kategori || 'Umum'}</div>
+                    <div class="btn-group">
+                        <a href="detail.html?id=${b.id}" class="btn-cart">+ Keranjang</a>
+                        <a href="detail.html?id=${b.id}" class="btn-beli">Beli</a>
+                    </div>
+                </div>
+            </div>`;
+    });
+}
+
+document.getElementById('cari').addEventListener('input', filterProduk);
+document.getElementById('kategoriFilter').addEventListener('change', filterProduk);
+function filterProduk() {
+    const q = document.getElementById('cari').value.toLowerCase();
+    const kat = document.getElementById('kategoriFilter').value;
+    renderKatalog(semuaBarang.filter(b => b.nama.toLowerCase().includes(q) && (!kat || b.kategori === kat)));
+}
+</script>
+</body>
+</html>
